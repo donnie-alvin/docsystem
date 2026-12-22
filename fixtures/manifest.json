@@ -1,0 +1,413 @@
+{
+  "extractor_version": "rules-1.0.0",
+  "fixtures": [
+    {
+      "fixture_id": "dev-01",
+      "split": "dev",
+      "pdf_path": "pdfs/dev-01.pdf",
+      "scenario": "clean_text",
+      "clean_text": true,
+      "expected": {
+        "supplier_name": "Supplier 1",
+        "invoice_number": "INV-1000",
+        "invoice_date": "2026-01-10",
+        "due_date": null,
+        "currency": "USD",
+        "subtotal": "100.00",
+        "tax": "15.00",
+        "total": "115.00"
+      }
+    },
+    {
+      "fixture_id": "dev-02",
+      "split": "dev",
+      "pdf_path": "pdfs/dev-02.pdf",
+      "scenario": "clean_text",
+      "clean_text": true,
+      "expected": {
+        "supplier_name": "Supplier 2",
+        "invoice_number": "INV-1001",
+        "invoice_date": "2026-02-10",
+        "due_date": null,
+        "currency": "USD",
+        "subtotal": "101.00",
+        "tax": "15.00",
+        "total": "116.00"
+      }
+    },
+    {
+      "fixture_id": "dev-03",
+      "split": "dev",
+      "pdf_path": "pdfs/dev-03.pdf",
+      "scenario": "clean_text",
+      "clean_text": true,
+      "expected": {
+        "supplier_name": "Supplier 3",
+        "invoice_number": "INV-1002",
+        "invoice_date": "2026-03-10",
+        "due_date": null,
+        "currency": "USD",
+        "subtotal": "102.00",
+        "tax": "15.00",
+        "total": "117.00"
+      }
+    },
+    {
+      "fixture_id": "dev-04",
+      "split": "dev",
+      "pdf_path": "pdfs/dev-04.pdf",
+      "scenario": "clean_text",
+      "clean_text": true,
+      "expected": {
+        "supplier_name": "Supplier 4",
+        "invoice_number": "INV-1003",
+        "invoice_date": "2026-04-10",
+        "due_date": null,
+        "currency": "USD",
+        "subtotal": "103.00",
+        "tax": "15.00",
+        "total": "118.00"
+      }
+    },
+    {
+      "fixture_id": "dev-05",
+      "split": "dev",
+      "pdf_path": "pdfs/dev-05.pdf",
+      "scenario": "clean_text",
+      "clean_text": true,
+      "expected": {
+        "supplier_name": "Supplier 5",
+        "invoice_number": "INV-1004",
+        "invoice_date": "2026-05-10",
+        "due_date": null,
+        "currency": "USD",
+        "subtotal": "104.00",
+        "tax": "15.00",
+        "total": "119.00"
+      }
+    },
+    {
+      "fixture_id": "dev-06",
+      "split": "dev",
+      "pdf_path": "pdfs/dev-06.pdf",
+      "scenario": "clean_text",
+      "clean_text": true,
+      "expected": {
+        "supplier_name": "Supplier 6",
+        "invoice_number": "INV-1005",
+        "invoice_date": "2026-06-10",
+        "due_date": null,
+        "currency": "USD",
+        "subtotal": "105.00",
+        "tax": "15.00",
+        "total": "120.00"
+      }
+    },
+    {
+      "fixture_id": "dev-07",
+      "split": "dev",
+      "pdf_path": "pdfs/dev-07.pdf",
+      "scenario": "clean_text",
+      "clean_text": true,
+      "expected": {
+        "supplier_name": "Supplier 7",
+        "invoice_number": "INV-1006",
+        "invoice_date": "2026-07-10",
+        "due_date": null,
+        "currency": "USD",
+        "subtotal": "106.00",
+        "tax": "15.00",
+        "total": "121.00"
+      }
+    },
+    {
+      "fixture_id": "dev-08",
+      "split": "dev",
+      "pdf_path": "pdfs/dev-08.pdf",
+      "scenario": "clean_text",
+      "clean_text": true,
+      "expected": {
+        "supplier_name": "Supplier 8",
+        "invoice_number": "INV-1007",
+        "invoice_date": "2026-08-10",
+        "due_date": null,
+        "currency": "USD",
+        "subtotal": "107.00",
+        "tax": "15.00",
+        "total": "122.00"
+      }
+    },
+    {
+      "fixture_id": "dev-09",
+      "split": "dev",
+      "pdf_path": "pdfs/dev-09.pdf",
+      "scenario": "clean_text",
+      "clean_text": true,
+      "expected": {
+        "supplier_name": "Supplier 9",
+        "invoice_number": "INV-1008",
+        "invoice_date": "2026-09-10",
+        "due_date": null,
+        "currency": "USD",
+        "subtotal": "108.00",
+        "tax": "15.00",
+        "total": "123.00"
+      }
+    },
+    {
+      "fixture_id": "dev-10",
+      "split": "dev",
+      "pdf_path": "pdfs/dev-10.pdf",
+      "scenario": "clean_text",
+      "clean_text": true,
+      "expected": {
+        "supplier_name": "Supplier 10",
+        "invoice_number": "INV-1009",
+        "invoice_date": "2026-10-10",
+        "due_date": null,
+        "currency": "USD",
+        "subtotal": "109.00",
+        "tax": "15.00",
+        "total": "124.00"
+      }
+    },
+    {
+      "fixture_id": "dev-11",
+      "split": "dev",
+      "pdf_path": "pdfs/dev-11.pdf",
+      "scenario": "ambiguous_invoice_number",
+      "clean_text": false,
+      "expected": {
+        "supplier_name": null,
+        "invoice_number": "INV-1042",
+        "invoice_date": "2026-11-10",
+        "due_date": null,
+        "currency": "USD",
+        "subtotal": null,
+        "tax": null,
+        "total": null
+      }
+    },
+    {
+      "fixture_id": "dev-12",
+      "split": "dev",
+      "pdf_path": "pdfs/dev-12.pdf",
+      "scenario": "correction_example",
+      "clean_text": false,
+      "expected": {
+        "supplier_name": "Example Supplies",
+        "invoice_number": "INV-1042",
+        "invoice_date": "2026-12-10",
+        "due_date": null,
+        "currency": "USD",
+        "subtotal": null,
+        "tax": null,
+        "total": null
+      }
+    },
+    {
+      "fixture_id": "heldout-01",
+      "split": "heldout",
+      "pdf_path": "pdfs/heldout-01.pdf",
+      "scenario": "clean_text",
+      "clean_text": true,
+      "expected": {
+        "supplier_name": "Supplier 13",
+        "invoice_number": "INV-1012",
+        "invoice_date": "2026-01-10",
+        "due_date": null,
+        "currency": "USD",
+        "subtotal": "112.00",
+        "tax": "15.00",
+        "total": "127.00"
+      }
+    },
+    {
+      "fixture_id": "heldout-02",
+      "split": "heldout",
+      "pdf_path": "pdfs/heldout-02.pdf",
+      "scenario": "clean_text",
+      "clean_text": true,
+      "expected": {
+        "supplier_name": "Supplier 14",
+        "invoice_number": "INV-1013",
+        "invoice_date": "2026-02-10",
+        "due_date": null,
+        "currency": "USD",
+        "subtotal": "113.00",
+        "tax": "15.00",
+        "total": "128.00"
+      }
+    },
+    {
+      "fixture_id": "heldout-03",
+      "split": "heldout",
+      "pdf_path": "pdfs/heldout-03.pdf",
+      "scenario": "clean_text",
+      "clean_text": true,
+      "expected": {
+        "supplier_name": "Supplier 15",
+        "invoice_number": "INV-1014",
+        "invoice_date": "2026-03-10",
+        "due_date": null,
+        "currency": "USD",
+        "subtotal": "114.00",
+        "tax": "15.00",
+        "total": "129.00"
+      }
+    },
+    {
+      "fixture_id": "heldout-04",
+      "split": "heldout",
+      "pdf_path": "pdfs/heldout-04.pdf",
+      "scenario": "clean_text",
+      "clean_text": true,
+      "expected": {
+        "supplier_name": "Supplier 16",
+        "invoice_number": "INV-1015",
+        "invoice_date": "2026-04-10",
+        "due_date": null,
+        "currency": "USD",
+        "subtotal": "115.00",
+        "tax": "15.00",
+        "total": "130.00"
+      }
+    },
+    {
+      "fixture_id": "heldout-05",
+      "split": "heldout",
+      "pdf_path": "pdfs/heldout-05.pdf",
+      "scenario": "clean_text",
+      "clean_text": true,
+      "expected": {
+        "supplier_name": "Supplier 17",
+        "invoice_number": "INV-1016",
+        "invoice_date": "2026-05-10",
+        "due_date": null,
+        "currency": "USD",
+        "subtotal": "116.00",
+        "tax": "15.00",
+        "total": "131.00"
+      }
+    },
+    {
+      "fixture_id": "heldout-06",
+      "split": "heldout",
+      "pdf_path": "pdfs/heldout-06.pdf",
+      "scenario": "clean_text",
+      "clean_text": true,
+      "expected": {
+        "supplier_name": "Supplier 18",
+        "invoice_number": "INV-1017",
+        "invoice_date": "2026-06-10",
+        "due_date": null,
+        "currency": "USD",
+        "subtotal": "117.00",
+        "tax": "15.00",
+        "total": "132.00"
+      }
+    },
+    {
+      "fixture_id": "heldout-07",
+      "split": "heldout",
+      "pdf_path": "pdfs/heldout-07.pdf",
+      "scenario": "clean_text",
+      "clean_text": true,
+      "expected": {
+        "supplier_name": "Supplier 19",
+        "invoice_number": "INV-1018",
+        "invoice_date": "2026-07-10",
+        "due_date": null,
+        "currency": "USD",
+        "subtotal": "118.00",
+        "tax": "15.00",
+        "total": "133.00"
+      }
+    },
+    {
+      "fixture_id": "heldout-08",
+      "split": "heldout",
+      "pdf_path": "pdfs/heldout-08.pdf",
+      "scenario": "clean_text",
+      "clean_text": true,
+      "expected": {
+        "supplier_name": "Supplier 20",
+        "invoice_number": "INV-1019",
+        "invoice_date": "2026-08-10",
+        "due_date": null,
+        "currency": "USD",
+        "subtotal": "119.00",
+        "tax": "15.00",
+        "total": "134.00"
+      }
+    },
+    {
+      "fixture_id": "heldout-09",
+      "split": "heldout",
+      "pdf_path": "pdfs/heldout-09.pdf",
+      "scenario": "clean_text",
+      "clean_text": true,
+      "expected": {
+        "supplier_name": "Supplier 21",
+        "invoice_number": "INV-1020",
+        "invoice_date": "2026-09-10",
+        "due_date": null,
+        "currency": "USD",
+        "subtotal": "120.00",
+        "tax": "15.00",
+        "total": "135.00"
+      }
+    },
+    {
+      "fixture_id": "heldout-10",
+      "split": "heldout",
+      "pdf_path": "pdfs/heldout-10.pdf",
+      "scenario": "clean_text",
+      "clean_text": true,
+      "expected": {
+        "supplier_name": "Supplier 22",
+        "invoice_number": "INV-1021",
+        "invoice_date": "2026-10-10",
+        "due_date": null,
+        "currency": "USD",
+        "subtotal": "121.00",
+        "tax": "15.00",
+        "total": "136.00"
+      }
+    },
+    {
+      "fixture_id": "heldout-11",
+      "split": "heldout",
+      "pdf_path": "pdfs/heldout-11.pdf",
+      "scenario": "clean_text",
+      "clean_text": true,
+      "expected": {
+        "supplier_name": "Supplier 23",
+        "invoice_number": "INV-1022",
+        "invoice_date": "2026-11-10",
+        "due_date": null,
+        "currency": "USD",
+        "subtotal": "122.00",
+        "tax": "15.00",
+        "total": "137.00"
+      }
+    },
+    {
+      "fixture_id": "heldout-12",
+      "split": "heldout",
+      "pdf_path": "pdfs/heldout-12.pdf",
+      "scenario": "scanned_no_text",
+      "clean_text": false,
+      "expected": {
+        "supplier_name": null,
+        "invoice_number": null,
+        "invoice_date": null,
+        "due_date": null,
+        "currency": null,
+        "subtotal": null,
+        "tax": null,
+        "total": null
+      }
+    }
+  ]
+}
