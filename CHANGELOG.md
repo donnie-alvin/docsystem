@@ -15,3 +15,10 @@ History is append-only and oldest first. Add new entries at EOF. Do not rewrite,
 - Added local unit coverage for intake, RBAC, canonical parsing, worker fencing, review, export, metrics and changelog prefix behavior.
 - Verification: 26 core tests passed locally; held-out synthetic gate passed with required-field micro precision and recall of 1.0.
 - PostgreSQL locking/integration rehearsal, clean Compose start, a managed production deployment and full AP acceptance review remain unresolved.
+
+## 2026-12-22 — Final review fixes
+
+- Added worker publication checks for processing state, active lease and matching fencing token.
+- Added approval-time correction-reason requirements and stale-revision HTTP 409 handling.
+- Added extractor/correction evidence and date/version/reason filters to error analysis paths.
+- Verification: 31 local tests passed after the fix pass; migration drift check reported no changes.
