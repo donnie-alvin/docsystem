@@ -80,14 +80,14 @@ class Command(BaseCommand):
                 "scenario": scenario,
                 "clean_text": clean_text,
                 "expected": {
-                    "supplier_name": lines[0].split(": ", 1)[1] if lines[0].startswith("Supplier:") else None,
+                    "supplier_name": "Example Supplies" if index in (10, 11) else (lines[0].split(": ", 1)[1] if lines[0].startswith("Supplier:") else None),
                     "invoice_number": expected_invoice,
                     "invoice_date": None if index == 23 else f"2026-{(index % 12) + 1:02d}-10",
                     "due_date": None,
                     "currency": None if index == 23 else "USD",
-                    "subtotal": None if index == 23 or index in (10, 11) else f"{100 + index}.00",
-                    "tax": None if index == 23 or index in (10, 11) else "15.00",
-                    "total": None if index == 23 or index in (10, 11) else f"{115 + index}.00",
+                    "subtotal": None if index == 23 else ("100.00" if index in (10, 11) else f"{100 + index}.00"),
+                    "tax": None if index == 23 else ("15.00" if index in (10, 11) else "15.00"),
+                    "total": None if index == 23 else ("115.00" if index in (10, 11) else f"{115 + index}.00"),
                 },
             })
 
