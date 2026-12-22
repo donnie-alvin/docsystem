@@ -1,5 +1,5 @@
 <!doctype html>
 <html lang="en">
   <head><meta charset="utf-8"><title>Document status</title></head>
-  <body><main><h1>Document status</h1><p>No invoices available.</p></main></body>
+  <body><main><h1>Document status</h1>{% if duplicate %}<p>Duplicate submission: existing document returned.</p>{% endif %}{% for document in documents %}<p>{{ document.id }} — {{ document.state }}</p>{% empty %}<p>No invoices available.</p>{% endfor %}</main></body>
 </html>

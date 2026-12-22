@@ -11,6 +11,9 @@ from workbench.models import Document, DocumentState
 from workbench.review import approve_document, reject_document, save_draft
 from workbench.exporting import serialize_approved_payload
 from workbench.models import ApplicationEvent, Correction
+from workbench.storage import create_document_from_upload
+from django.http import FileResponse
+from pathlib import Path
 
 
 @login_required
@@ -26,9 +29,14 @@ def upload(request):
         return HttpResponse("Forbidden", status=403)
     form = UploadForm(request.POST or None, request.FILES or None)
     if request.method == "POST" and form.is_valid():
-        valid, reason = validate_upload(form.cleaned_data["pdf"])
-        if not valid:
-            form.add_error("pdf", reason)
+        document, result = create_document_from_upload(form.cleaned_data["pdf"], request.user)
+        if isinstance(result, str):
+            form.add_error("pdf", result)
+        elif document:
+            return render(request, "workbench/status.html", {
+                "documents": [document],
+                "duplicate": result is False,
+            })
     return render(request, "workbench/upload.html", {"form": form})
 
 
@@ -147,3 +155,17 @@ def error_analysis(request):
         "field_name": field_name or "all",
         "reason": reason,
     })
+
+
+@login_required
+def protected_pdf(request, document_id):
+    if role_for(request) not in {"reviewer", "admin"}:
+        return HttpResponse("Forbidden", status=403)
+    document = get_object_or_404(Document, pk=document_id)
+    path = Path(document.source_ref)
+    if not path.is_file():
+        raise Http404
+    response = FileResponse(path.open("rb"), content_type="application/pdf")
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Cache-Control"] = "no-store"
+    return response

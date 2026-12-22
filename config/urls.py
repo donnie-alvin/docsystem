@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from workbench.views import approve, document_status, error_analysis, export, review_detail, reviewer_queue, reject, save_review_draft, upload
+from workbench.views import approve, document_status, error_analysis, export, protected_pdf, review_detail, reviewer_queue, reject, save_review_draft, upload
 
 urlpatterns = [
     path("login/", auth_views.LoginView.as_view(template_name="workbench/login.html"), name="login"),
@@ -14,4 +14,5 @@ urlpatterns = [
     path("documents/<uuid:document_id>/reject/", reject, name="reject"),
     path("documents/<uuid:document_id>/export.json", export, name="export"),
     path("error-analysis/", error_analysis, name="error_analysis"),
+    path("documents/<uuid:document_id>/source.pdf", protected_pdf, name="protected_pdf"),
 ]
