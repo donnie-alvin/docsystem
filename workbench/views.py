@@ -9,6 +9,8 @@ from workbench.forms import UploadForm
 from workbench.intake import validate_upload
 from workbench.models import Document, DocumentState
 from workbench.review import approve_document, reject_document, save_draft
+from workbench.exporting import serialize_approved_payload
+from workbench.models import ApplicationEvent
 
 
 @login_required
@@ -106,3 +108,21 @@ def reject(request, document_id):
     if status != 200:
         return HttpResponse("Reject conflict or invalid reason", status=status)
     return HttpResponse("Rejected", status=200)
+
+
+@login_required
+def export(request, document_id):
+    if role_for(request) not in {"reviewer", "admin"}:
+        return HttpResponse("Forbidden", status=403)
+    document = get_object_or_404(Document, pk=document_id)
+    if document.state != DocumentState.APPROVED:
+        raise Http404
+    approval = getattr(document, "approval", None)
+    if approval is None:
+        raise Http404
+    body = serialize_approved_payload(document, approval)
+    ApplicationEvent.objects.create(document=document, actor=request.user, event_type="export")
+    response = HttpResponse(body.encode("utf-8"), content_type="application/json")
+    response["Content-Disposition"] = f'attachment; filename="{document.id}.json"'
+    response["Cache-Control"] = "no-store"
+    return response
