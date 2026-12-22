@@ -1,10 +1,15 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from workbench.views import document_status, upload
+from workbench.views import approve, document_status, review_detail, reviewer_queue, reject, save_review_draft, upload
 
 urlpatterns = [
     path("login/", auth_views.LoginView.as_view(template_name="workbench/login.html"), name="login"),
     path("documents/", document_status, name="document_status"),
     path("upload/", upload, name="upload"),
+    path("review/", reviewer_queue, name="reviewer_queue"),
+    path("documents/<uuid:document_id>/", review_detail, name="review_detail"),
+    path("documents/<uuid:document_id>/draft/", save_review_draft, name="save_review_draft"),
+    path("documents/<uuid:document_id>/approve/", approve, name="approve"),
+    path("documents/<uuid:document_id>/reject/", reject, name="reject"),
 ]

@@ -1,11 +1,14 @@
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render
-from django.http import HttpResponse
+from django.shortcuts import get_object_or_404, render
+from django.http import HttpResponse, Http404
+from django.db import transaction
+from django.views.decorators.http import require_POST
 
 from workbench.auth import role_for
 from workbench.forms import UploadForm
 from workbench.intake import validate_upload
-from workbench.models import Document
+from workbench.models import Document, DocumentState
+from workbench.review import approve_document, reject_document, save_draft
 
 
 @login_required
@@ -25,3 +28,81 @@ def upload(request):
         if not valid:
             form.add_error("pdf", reason)
     return render(request, "workbench/upload.html", {"form": form})
+
+
+@login_required
+def reviewer_queue(request):
+    if role_for(request) not in {"reviewer", "admin"}:
+        return HttpResponse("Forbidden", status=403)
+    documents = Document.objects.filter(state=DocumentState.NEEDS_REVIEW).order_by("uploaded_at")
+    return render(request, "workbench/queue.html", {"documents": documents})
+
+
+@login_required
+def review_detail(request, document_id):
+    if role_for(request) not in {"reviewer", "admin"}:
+        return HttpResponse("Forbidden", status=403)
+    document = get_object_or_404(Document, pk=document_id)
+    candidate = getattr(document, "candidate", None)
+    draft = getattr(document, "draft", None)
+    return render(request, "workbench/review_detail.html", {
+        "document": document,
+        "candidate": candidate,
+        "draft": draft,
+    })
+
+
+@login_required
+@require_POST
+def save_review_draft(request, document_id):
+    if role_for(request) not in {"reviewer", "admin"}:
+        return HttpResponse("Forbidden", status=403)
+    document = get_object_or_404(Document, pk=document_id)
+    fields = {name: request.POST.get(name) or None for name in (
+        "supplier_name", "invoice_number", "invoice_date", "due_date",
+        "currency", "subtotal", "tax", "total",
+    )}
+    reasons = {name: request.POST.get(f"{name}_reason") for name in fields if request.POST.get(f"{name}_reason")}
+    changed, status = save_draft(document, int(request.POST.get("revision", "0")), fields, reasons, request.POST.get("other_note", ""))
+    if status == 409:
+        return HttpResponse("Revision conflict; reload and reapply", status=409)
+    if status == 400:
+        return HttpResponse("Invalid correction reason", status=400)
+    return render(request, "workbench/review_detail.html", {
+        "document": document,
+        "candidate": getattr(document, "candidate", None),
+        "draft": getattr(document, "draft", None),
+    })
+
+
+@login_required
+@require_POST
+def approve(request, document_id):
+    if role_for(request) not in {"reviewer", "admin"}:
+        return HttpResponse("Forbidden", status=403)
+    document = get_object_or_404(Document, pk=document_id)
+    payload = {name: request.POST.get(name) or None for name in (
+        "supplier_name", "invoice_number", "invoice_date", "due_date",
+        "currency", "subtotal", "tax", "total",
+    )}
+    approval, errors = approve_document(document, request.user, int(request.POST.get("revision", "0")), payload)
+    if not approval:
+        return render(request, "workbench/review_detail.html", {
+            "document": document,
+            "candidate": getattr(document, "candidate", None),
+            "draft": getattr(document, "draft", None),
+            "errors": errors,
+        }, status=400)
+    return HttpResponse("Approved", status=200)
+
+
+@login_required
+@require_POST
+def reject(request, document_id):
+    if role_for(request) not in {"reviewer", "admin"}:
+        return HttpResponse("Forbidden", status=403)
+    document = get_object_or_404(Document, pk=document_id)
+    changed, status = reject_document(document, request.user, int(request.POST.get("revision", "0")), request.POST.get("reason", ""))
+    if status != 200:
+        return HttpResponse("Reject conflict or invalid reason", status=status)
+    return HttpResponse("Rejected", status=200)

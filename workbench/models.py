@@ -77,3 +77,14 @@ class ApplicationEvent(models.Model):
     actor = models.ForeignKey(User, null=True, blank=True, on_delete=models.PROTECT)
     event_type = models.CharField(max_length=64)
     timestamp = models.DateTimeField(auto_now_add=True)
+
+
+class Correction(models.Model):
+    document = models.ForeignKey(Document, on_delete=models.PROTECT, related_name="corrections")
+    field_name = models.CharField(max_length=32)
+    initial_value = models.JSONField(null=True)
+    final_value = models.JSONField(null=True)
+    reason = models.CharField(max_length=64)
+    note = models.CharField(max_length=500, blank=True)
+    review_revision = models.IntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)

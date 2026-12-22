@@ -1,0 +1,2 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Review queue</title></head>
+<body><main><h1>Review queue</h1>{% for document in documents %}<p><a href="{% url 'review_detail' document.id %}">{{ document.id }}</a> — {{ document.state }}</p>{% empty %}<p>No documents need review.</p>{% endfor %}</main></body></html>
