@@ -40,13 +40,28 @@ def save_draft(document, submitted_revision, fields, reasons, other_note=""):
 
 
 @transaction.atomic
-def approve_document(document, reviewer, submitted_revision, payload):
+def approve_document(document, reviewer, submitted_revision, payload, reasons=None, other_note=""):
     locked = type(document).objects.select_for_update().get(pk=document.pk)
     if submitted_revision != locked.review_revision:
         return None, ["Document revision changed; reload and reapply"]
     if locked.state != DocumentState.NEEDS_REVIEW:
         return None, ["Document is not reviewable"]
     errors = validate_payload(payload)
+    if errors:
+        return None, errors
+
+    reasons = reasons or {}
+    candidate = getattr(locked, "candidate", None)
+    if candidate:
+        for field_name, initial in candidate.fields.items():
+            initial_value = initial.get("value")
+            final_value = payload.get(field_name)
+            if initial_value != final_value:
+                reason = reasons.get(field_name)
+                if reason not in CORRECTION_REASONS:
+                    errors.append(f"{field_name} requires a correction reason")
+                elif reason == "other" and not other_note.strip():
+                    errors.append("other requires a reviewer note")
     if errors:
         return None, errors
 
@@ -78,7 +93,8 @@ def approve_document(document, reviewer, submitted_revision, payload):
                     field_name=field_name,
                     initial_value=initial_value,
                     final_value=final_value,
-                    reason="manual_no_text",
+                    reason=reasons.get(field_name, "other"),
+                    note=other_note if reasons.get(field_name) == "other" else "",
                     review_revision=locked.review_revision,
                 )
     return approval, []

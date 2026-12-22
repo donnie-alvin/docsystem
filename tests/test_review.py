@@ -54,3 +54,23 @@ def test_approval_freezes_valid_payload():
     assert errors == []
     document.refresh_from_db()
     assert document.state == DocumentState.APPROVED
+
+
+@pytest.mark.django_db
+def test_approval_requires_correction_reason_for_changed_field():
+    user = User.objects.create_user("reviewer")
+    document = Document.objects.create(digest="g"*64, source_ref="private/g.pdf", submitted_by=user, state=DocumentState.NEEDS_REVIEW)
+    CandidateSnapshot.objects.create(document=document, extractor_version="rules-1.0.0", fields=sample_fields())
+    payload = {
+        "supplier_name": "Different Supplies",
+        "invoice_number": "INV-1042",
+        "invoice_date": "2026-12-18",
+        "due_date": None,
+        "currency": "USD",
+        "subtotal": "100.00",
+        "tax": "15.00",
+        "total": "115.00",
+    }
+    approval, errors = approve_document(document, user, 0, payload)
+    assert approval is None
+    assert "supplier_name requires a correction reason" in errors

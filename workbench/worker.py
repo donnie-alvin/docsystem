@@ -17,7 +17,8 @@ def reclaim_expired():
             job.attempt_count += 1
             job.available_at = now
             job.lease_expires_at = None
-            job.save(update_fields=["attempt_count", "available_at", "lease_expires_at"])
+            job.fencing_token = uuid.uuid4()
+            job.save(update_fields=["attempt_count", "available_at", "lease_expires_at", "fencing_token"])
             reclaimed += 1
     return reclaimed
 
@@ -29,6 +30,10 @@ def publish_candidate(document, fencing_token, snapshot, reason=None):
     except ExtractionJob.DoesNotExist:
         return False
     if str(job.fencing_token) != str(fencing_token):
+        return False
+    if job.document.state != DocumentState.PROCESSING:
+        return False
+    if job.lease_expires_at is None or job.lease_expires_at <= timezone.now():
         return False
     CandidateSnapshot.objects.update_or_create(
         document=document,
@@ -44,3 +49,4 @@ def publish_candidate(document, fencing_token, snapshot, reason=None):
     job.lease_expires_at = None
     job.save(update_fields=["lease_expires_at"])
     return True
+import uuid

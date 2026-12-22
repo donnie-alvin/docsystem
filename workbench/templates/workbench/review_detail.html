@@ -1,9 +1,9 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><title>Review document</title></head>
-<body><main><h1>Review document</h1>{% if errors %}<div role="alert">{% for error in errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+<body><main><h1>Review document</h1>{% if candidate %}<section><h2>Candidate evidence</h2>{% for name, field in candidate.fields.items %}<p><strong>{{ name }}</strong>: {{ field.status }}{% if field.page %} — page {{ field.page }}{% endif %}{% if field.snippet %}<br>{{ field.snippet }}{% endif %}</p>{% endfor %}</section>{% endif %}{% if errors %}<div role="alert">{% for error in errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
 <form method="post" action="{% url 'save_review_draft' document.id %}">{% csrf_token %}<input type="hidden" name="revision" value="{{ document.review_revision }}">
 {% for name in "supplier_name invoice_number invoice_date due_date currency subtotal tax total".split %}<label>{{ name }} <input name="{{ name }}" value=""></label>{% endfor %}
 <button type="submit">Save draft</button></form>
 <form method="post" action="{% url 'approve' document.id %}">{% csrf_token %}<input type="hidden" name="revision" value="{{ document.review_revision }}">
-{% for name in "supplier_name invoice_number invoice_date due_date currency subtotal tax total".split %}<input name="{{ name }}" value=""></input>{% endfor %}<button type="submit">Approve</button></form>
+{% for name in "supplier_name invoice_number invoice_date due_date currency subtotal tax total".split %}<label>{{ name }} <input name="{{ name }}" value="{% if draft %}{{ draft.fields|default:'' }}{% endif %}"></label>{% endfor %}<label>Other note <input name="other_note"></label><button type="submit">Approve</button></form>
 <form method="post" action="{% url 'reject' document.id %}">{% csrf_token %}<input type="hidden" name="revision" value="{{ document.review_revision }}"><label>Reason <input name="reason"></label><button type="submit">Reject</button></form>
 </main></body></html>

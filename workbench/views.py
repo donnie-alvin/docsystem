@@ -91,11 +91,21 @@ def approve(request, document_id):
     if role_for(request) not in {"reviewer", "admin"}:
         return HttpResponse("Forbidden", status=403)
     document = get_object_or_404(Document, pk=document_id)
+    if int(request.POST.get("revision", "0")) != document.review_revision:
+        return HttpResponse("Revision conflict; reload and reapply", status=409)
     payload = {name: request.POST.get(name) or None for name in (
         "supplier_name", "invoice_number", "invoice_date", "due_date",
         "currency", "subtotal", "tax", "total",
     )}
-    approval, errors = approve_document(document, request.user, int(request.POST.get("revision", "0")), payload)
+    reasons = {name: request.POST.get(f"{name}_reason") for name in payload if request.POST.get(f"{name}_reason")}
+    approval, errors = approve_document(
+        document,
+        request.user,
+        int(request.POST.get("revision", "0")),
+        payload,
+        reasons,
+        request.POST.get("other_note", ""),
+    )
     if not approval:
         return render(request, "workbench/review_detail.html", {
             "document": document,
@@ -143,6 +153,19 @@ def error_analysis(request):
     field_name = request.GET.get("field")
     reason = request.GET.get("reason")
     queryset = Document.objects.filter(state=DocumentState.APPROVED).select_related("approval")
+    start = request.GET.get("start")
+    end = request.GET.get("end")
+    extractor_version = request.GET.get("extractor_version")
+    if start:
+        queryset = queryset.filter(approval__approved_at__date__gte=start)
+    if end:
+        queryset = queryset.filter(approval__approved_at__date__lte=end)
+    if extractor_version:
+        corrections = Correction.objects.filter(document__candidate__extractor_version=extractor_version)
+        queryset = queryset.filter(candidate__extractor_version=extractor_version)
+    else:
+        corrections = Correction.objects.filter(document__in=queryset)
+    corrections = corrections.filter(document__in=queryset)
     base_count = queryset.count()
     corrections = Correction.objects.filter(document__in=queryset)
     if field_name:
@@ -151,7 +174,7 @@ def error_analysis(request):
         corrections = corrections.filter(reason=reason)
     return render(request, "workbench/error_analysis.html", {
         "base_count": base_count,
-        "numerator": corrections.count(),
+        "numerator": corrections.values("document_id", "field_name").distinct().count(),
         "field_name": field_name or "all",
         "reason": reason,
     })
