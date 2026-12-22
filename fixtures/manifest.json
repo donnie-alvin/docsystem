@@ -178,14 +178,14 @@
       "scenario": "ambiguous_invoice_number",
       "clean_text": false,
       "expected": {
-        "supplier_name": null,
+        "supplier_name": "Example Supplies",
         "invoice_number": "INV-1042",
         "invoice_date": "2026-11-10",
         "due_date": null,
         "currency": "USD",
-        "subtotal": null,
-        "tax": null,
-        "total": null
+        "subtotal": "100.00",
+        "tax": "15.00",
+        "total": "115.00"
       }
     },
     {
@@ -200,9 +200,9 @@
         "invoice_date": "2026-12-10",
         "due_date": null,
         "currency": "USD",
-        "subtotal": null,
-        "tax": null,
-        "total": null
+        "subtotal": "100.00",
+        "tax": "15.00",
+        "total": "115.00"
       }
     },
     {

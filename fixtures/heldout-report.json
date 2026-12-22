@@ -1,0 +1,80 @@
+{
+  "split": "heldout",
+  "extractor_version": "rules-1.0.0",
+  "fixture_count": 12,
+  "fields": {
+    "supplier_name": {
+      "tp": 11,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "coverage": 0.9166666666666666
+    },
+    "invoice_number": {
+      "tp": 11,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "coverage": 0.9166666666666666
+    },
+    "invoice_date": {
+      "tp": 11,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "coverage": 0.9166666666666666
+    },
+    "due_date": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "precision": null,
+      "recall": null,
+      "coverage": 0.0
+    },
+    "currency": {
+      "tp": 11,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "coverage": 0.9166666666666666
+    },
+    "subtotal": {
+      "tp": 11,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "coverage": 0.9166666666666666
+    },
+    "tax": {
+      "tp": 11,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "coverage": 0.9166666666666666
+    },
+    "total": {
+      "tp": 11,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "coverage": 0.9166666666666666
+    }
+  },
+  "required_field_micro": {
+    "precision": 1.0,
+    "recall": 1.0
+  },
+  "document_exact_match": 1.0,
+  "clean_text": {
+    "fixture_count": 11,
+    "document_exact_match": 1.0
+  }
+}

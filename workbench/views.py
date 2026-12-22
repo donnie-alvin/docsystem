@@ -10,7 +10,7 @@ from workbench.intake import validate_upload
 from workbench.models import Document, DocumentState
 from workbench.review import approve_document, reject_document, save_draft
 from workbench.exporting import serialize_approved_payload
-from workbench.models import ApplicationEvent
+from workbench.models import ApplicationEvent, Correction
 
 
 @login_required
@@ -126,3 +126,24 @@ def export(request, document_id):
     response["Content-Disposition"] = f'attachment; filename="{document.id}.json"'
     response["Cache-Control"] = "no-store"
     return response
+
+
+@login_required
+def error_analysis(request):
+    if role_for(request) not in {"analyst", "admin"}:
+        return HttpResponse("Forbidden", status=403)
+    field_name = request.GET.get("field")
+    reason = request.GET.get("reason")
+    queryset = Document.objects.filter(state=DocumentState.APPROVED).select_related("approval")
+    base_count = queryset.count()
+    corrections = Correction.objects.filter(document__in=queryset)
+    if field_name:
+        corrections = corrections.filter(field_name=field_name)
+    if reason:
+        corrections = corrections.filter(reason=reason)
+    return render(request, "workbench/error_analysis.html", {
+        "base_count": base_count,
+        "numerator": corrections.count(),
+        "field_name": field_name or "all",
+        "reason": reason,
+    })
