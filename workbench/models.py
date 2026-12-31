@@ -45,6 +45,8 @@ class ExtractionJob(models.Model):
     attempt_count = models.IntegerField(default=0)
     lease_expires_at = models.DateTimeField(null=True, blank=True)
     fencing_token = models.UUIDField(default=uuid.uuid4)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    completed_outcome = models.CharField(max_length=64, null=True, blank=True)
 
 
 class CandidateSnapshot(models.Model):
