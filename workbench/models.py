@@ -72,6 +72,8 @@ class Approval(models.Model):
     reviewer = models.ForeignKey(User, on_delete=models.PROTECT)
     review_revision = models.IntegerField()
     payload = models.JSONField()
+    extractor_version = models.CharField(max_length=64, null=True, blank=True)
+    candidate_schema_version = models.CharField(max_length=16, null=True, blank=True)
 
 
 class ApplicationEvent(models.Model):
@@ -79,6 +81,7 @@ class ApplicationEvent(models.Model):
     actor = models.ForeignKey(User, null=True, blank=True, on_delete=models.PROTECT)
     event_type = models.CharField(max_length=64)
     timestamp = models.DateTimeField(auto_now_add=True)
+    details = models.JSONField(null=True, blank=True)
 
 
 class Correction(models.Model):

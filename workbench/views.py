@@ -3,6 +3,7 @@ from django.shortcuts import get_object_or_404, render
 from django.http import HttpResponse, Http404
 from django.db import transaction
 from django.views.decorators.http import require_POST
+from django.core.paginator import Paginator
 
 from workbench.auth import role_for
 from workbench.forms import UploadForm
@@ -18,9 +19,16 @@ from pathlib import Path
 
 @login_required
 def document_status(request):
-    if role_for(request) not in {"clerk", "reviewer", "analyst", "admin"}:
+    role = role_for(request)
+    if role == "analyst":
         return HttpResponse("Forbidden", status=403)
-    return render(request, "workbench/status.html", {"documents": []})
+    if role not in {"clerk", "reviewer", "admin"}:
+        return HttpResponse("Forbidden", status=403)
+    documents = Document.objects.all().order_by("-uploaded_at")
+    if role == "clerk":
+        documents = documents.defer("source_ref", "digest")
+    page = Paginator(documents, 25).get_page(request.GET.get("page"))
+    return render(request, "workbench/status.html", {"documents": page.object_list, "page": page})
 
 
 @login_required
@@ -45,6 +53,9 @@ def reviewer_queue(request):
     if role_for(request) not in {"reviewer", "admin"}:
         return HttpResponse("Forbidden", status=403)
     documents = Document.objects.filter(state=DocumentState.NEEDS_REVIEW).order_by("uploaded_at")
+    reason = request.GET.get("reason")
+    if reason:
+        documents = documents.filter(safe_error_code=reason)
     return render(request, "workbench/queue.html", {"documents": documents})
 
 
@@ -73,7 +84,13 @@ def save_review_draft(request, document_id):
         "currency", "subtotal", "tax", "total",
     )}
     reasons = {name: request.POST.get(f"{name}_reason") for name in fields if request.POST.get(f"{name}_reason")}
-    changed, status = save_draft(document, int(request.POST.get("revision", "0")), fields, reasons, request.POST.get("other_note", ""))
+    try:
+        revision = int(request.POST.get("revision", ""))
+    except (TypeError, ValueError):
+        return HttpResponse("Revision is required", status=400)
+    if revision < 0:
+        return HttpResponse("Revision is required", status=400)
+    changed, status = save_draft(document, revision, fields, reasons, request.POST.get("other_note", ""), actor=request.user)
     if status == 409:
         return HttpResponse("Revision conflict; reload and reapply", status=409)
     if status == 400:
@@ -91,7 +108,13 @@ def approve(request, document_id):
     if role_for(request) not in {"reviewer", "admin"}:
         return HttpResponse("Forbidden", status=403)
     document = get_object_or_404(Document, pk=document_id)
-    if int(request.POST.get("revision", "0")) != document.review_revision:
+    try:
+        revision = int(request.POST.get("revision", ""))
+    except (TypeError, ValueError):
+        return HttpResponse("Revision is required", status=400)
+    if revision < 0:
+        return HttpResponse("Revision is required", status=400)
+    if revision != document.review_revision:
         return HttpResponse("Revision conflict; reload and reapply", status=409)
     payload = {name: request.POST.get(name) or None for name in (
         "supplier_name", "invoice_number", "invoice_date", "due_date",
@@ -101,7 +124,7 @@ def approve(request, document_id):
     approval, errors = approve_document(
         document,
         request.user,
-        int(request.POST.get("revision", "0")),
+        revision,
         payload,
         reasons,
         request.POST.get("other_note", ""),
@@ -122,7 +145,13 @@ def reject(request, document_id):
     if role_for(request) not in {"reviewer", "admin"}:
         return HttpResponse("Forbidden", status=403)
     document = get_object_or_404(Document, pk=document_id)
-    changed, status = reject_document(document, request.user, int(request.POST.get("revision", "0")), request.POST.get("reason", ""))
+    try:
+        revision = int(request.POST.get("revision", ""))
+    except (TypeError, ValueError):
+        return HttpResponse("Revision is required", status=400)
+    if revision < 0:
+        return HttpResponse("Revision is required", status=400)
+    changed, status = reject_document(document, request.user, revision, request.POST.get("reason", ""))
     if status != 200:
         return HttpResponse("Reject conflict or invalid reason", status=status)
     return HttpResponse("Rejected", status=200)
