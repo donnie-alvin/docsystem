@@ -1,0 +1,67 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-docsystem}
+      POSTGRES_USER: ${POSTGRES_USER:-docsystem}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-docsystem}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-docsystem} -d ${POSTGRES_DB:-docsystem}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  web:
+    build: .
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-local-development-only}
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-1}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      POSTGRES_DB: ${POSTGRES_DB:-docsystem}
+      POSTGRES_USER: ${POSTGRES_USER:-docsystem}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-docsystem}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      DEMO_ENABLED: ${DEMO_ENABLED:-1}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+      PRIVATE_PDF_ROOT: /var/lib/docsystem/pdfs
+      MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-10485760}
+      MAX_PDF_PAGES: ${MAX_PDF_PAGES:-25}
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./fixtures:/app/fixtures
+      - pdf-storage:/var/lib/docsystem/pdfs
+    depends_on:
+      db:
+        condition: service_healthy
+    command: sh -c "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"
+
+  worker:
+    build: .
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-local-development-only}
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-0}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      POSTGRES_DB: ${POSTGRES_DB:-docsystem}
+      POSTGRES_USER: ${POSTGRES_USER:-docsystem}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-docsystem}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      PRIVATE_PDF_ROOT: /var/lib/docsystem/pdfs
+      MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-10485760}
+      MAX_PDF_PAGES: ${MAX_PDF_PAGES:-25}
+    volumes:
+      - pdf-storage:/var/lib/docsystem/pdfs
+    depends_on:
+      db:
+        condition: service_healthy
+      web:
+        condition: service_started
+    command: sh -c "python manage.py run_extraction_worker"
+
+volumes:
+  postgres-data:
+  pdf-storage:

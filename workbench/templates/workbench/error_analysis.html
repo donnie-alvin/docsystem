@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8"><title>Error Analysis</title></head>
+  <body>
+    <main>
+      <h1>Error Analysis</h1>
+      <p>Approved-record correction rate. Base denominator: {{ base_count }} approved records.</p>
+      <p>Field: {{ field_name }}. Numerator: {{ numerator }}{% if reason %}; reason filter: {{ reason }}{% endif %}.</p>
+      <p>A reason filter narrows the numerator only, not the denominator.</p>
+      <p>Fixture benchmark results are synthetic and separate from reviewed-data rates.</p>
+    </main>
+  </body>
+</html>

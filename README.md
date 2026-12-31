@@ -1,6 +1,6 @@
 # Document Extraction Workbench
 
-**Status: design baseline.** This kit defines a reference implementation; the app, commands and fixtures below are targets to build and verify, not completed functionality.
+**Status: implemented reference baseline.** The Django/PostgreSQL application, worker, review workflow, fixture generator and held-out evaluation command exist and have local test evidence. PostgreSQL integration and production deployment remain to be rehearsed in a managed environment.
 
 The workbench converts supplier invoice PDFs into reviewed, structured accounts-payable data. It preserves what the extractor proposed, what a reviewer changed, and what was ultimately approved. It does **not** pay invoices or automatically approve records.
 

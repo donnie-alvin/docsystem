@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8"><title>Upload invoice</title></head>
+  <body>
+    <main>
+      <h1>Upload invoice</h1>
+      {% if form.errors %}
+        <div role="alert">Please correct the upload error.</div>
+      {% endif %}
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Upload PDF</button>
+      </form>
+    </main>
+  </body>
+</html>

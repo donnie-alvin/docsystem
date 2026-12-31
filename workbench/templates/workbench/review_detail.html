@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Review document</title></head>
+<body>
+<main>
+  <h1>Review document</h1>
+  {% if document.state == "approved" or document.state == "rejected" %}
+    <p role="status">This document is {{ document.state }} and read-only.</p>
+  {% endif %}
+  {% if candidate %}
+  <section>
+    <h2>Candidate evidence</h2>
+    {% for name, field in candidate.fields.items %}
+      <p><strong>{{ name }}</strong>: {{ field.status }}{% if field.page %} - page {{ field.page }}{% endif %}{% if field.snippet %}<br>{{ field.snippet }}{% endif %}</p>
+      {% if field.alternatives %}
+        <p>Competing evidence:
+        {% for alternative in field.alternatives %}
+          <span>{{ alternative.value|default:"" }}{% if alternative.page %} (page {{ alternative.page }}){% endif %}</span>{% if not forloop.last %}; {% endif %}
+        {% endfor %}
+        </p>
+      {% endif %}
+    {% endfor %}
+  </section>
+  {% endif %}
+  {% if document.state == "needs_review" %}
+  <p><a href="{% url 'protected_pdf' document.id %}">Download source PDF</a></p>
+  {% if errors %}
+  <div role="alert" aria-label="Form errors">
+    {% for error in errors %}<p>{{ error }}</p>{% endfor %}
+  </div>
+  {% endif %}
+  {% for name, label in fields %}
+  {% endfor %}
+  <form method="post" action="{% url 'save_review_draft' document.id %}">
+    {% csrf_token %}
+    <input type="hidden" name="revision" value="{{ document.review_revision }}">
+    {% include "workbench/_review_fields.html" %}
+    <button type="submit">Save draft</button>
+  </form>
+  <form method="post" action="{% url 'approve' document.id %}">
+    {% csrf_token %}
+    <input type="hidden" name="revision" value="{{ document.review_revision }}">
+    {% include "workbench/_review_fields.html" %}
+    <label for="other_note">Reviewer-only other note</label>
+    <input id="other_note" name="other_note" value="{{ draft.other_note|default:'' }}">
+    <button type="submit">Approve</button>
+  </form>
+  <form method="post" action="{% url 'reject' document.id %}">
+    {% csrf_token %}
+    <input type="hidden" name="revision" value="{{ document.review_revision }}">
+    <label for="reject_reason">Rejection reason</label>
+    <textarea id="reject_reason" name="reason" maxlength="500"></textarea>
+    <button type="submit">Reject</button>
+  </form>
+  {% elif document.state == "approved" %}
+  <p><a href="{% url 'export' document.id %}">Download approved JSON</a></p>
+  {% endif %}
+</main>
+</body>
+</html>

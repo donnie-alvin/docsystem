@@ -8,11 +8,11 @@ Build an accounts-payable intake workbench that extracts invoice header fields f
 
 | ID | Stage | Suggested day | Accountable role | Dependency | Evidence | Status |
 |---|---|---:|---|---|---|---|
-| S1 | Foundation | 1 | Implementer | — | Clean Compose start and upload/access tests | Planned |
-| S2 | Extraction | 2 | Implementer | S1 | Fixture outputs and worker recovery tests | Planned |
-| S3 | Review | 3 | Implementer + AP reviewer | S2 | Recorded acceptance run and race tests | Planned |
-| S4 | Evaluation | 4 | QA + AP reviewer | S3 | Split benchmark and observed-corrections report | Planned |
-| S5 | Release | 5 | Release owner | S4 | Clean-start rehearsal, CI, and documented handoff | Planned |
+| S1 | Foundation | 1 | Implementer | — | Clean migrations and local smoke/intake/RBAC tests | Implemented, verification partial |
+| S2 | Extraction | 2 | Implementer | S1 | 24 fixtures and worker/extractor unit tests | Implemented, held-out gate pass |
+| S3 | Review | 3 | Implementer + AP reviewer | S2 | Review model/tests and stable export tests | Implemented, AP rehearsal pending |
+| S4 | Evaluation | 4 | QA + AP reviewer | S3 | Hand metrics and held-out report | Implemented, held-out gate pass |
+| S5 | Release | 5 | Release owner | S4 | CI configuration and documentation; clean Compose rehearsal pending | In progress |
 
 ## S1 · Foundation
 **Objective:** Establish a reproducible app and a private document intake boundary.

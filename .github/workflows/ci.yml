@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: docsystem
+          POSTGRES_USER: docsystem
+          POSTGRES_PASSWORD: docsystem
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U docsystem -d docsystem"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      POSTGRES_DB: docsystem
+      POSTGRES_USER: docsystem
+      POSTGRES_PASSWORD: docsystem
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: 5432
+      DJANGO_SECRET_KEY: ci-only
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: python manage.py makemigrations --check --dry-run
+      - run: python manage.py migrate --noinput
+      - run: pytest -q
+      - run: python manage.py generate_fixtures
+      - run: python manage.py evaluate_extraction --split heldout --output fixtures/heldout-report.json
+      - run: python scripts/check_changelog_prefix.py origin/${{ github.base_ref || 'main' }}
