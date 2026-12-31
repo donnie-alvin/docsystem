@@ -18,16 +18,25 @@ FIELD_NAMES = (
 def normalize_money(value):
     if not isinstance(value, str):
         return None
-    text = value.strip().replace(",", "")
-    if not re.fullmatch(r"(?:0|[1-9]\d*)(?:\.\d{1,2})?", text):
+    text = value.strip()
+    if not text or len(text) > 200:
         return None
-    if "e" in text.lower() or "." in text and len(text.rsplit(".", 1)[1]) > 2:
+    if not re.fullmatch(r"[0-9][0-9,.]*", text):
+        return None
+    if "," in text:
+        if not re.fullmatch(r"\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?", text):
+            return None
+        text = text.replace(",", "")
+    elif not re.fullmatch(r"\d+(?:\.\d{1,2})?", text):
+        return None
+    integer_part = text.split(".", 1)[0]
+    if len(integer_part) > 18:
         return None
     try:
         amount = Decimal(text)
-    except InvalidOperation:
+    except (InvalidOperation, ValueError):
         return None
-    if amount.is_signed():
+    if amount.is_signed() or not amount.is_finite():
         return None
     return f"{amount:.2f}"
 
@@ -47,6 +56,8 @@ def normalize_date(value):
 
 def validate_payload(payload):
     errors = []
+    if not isinstance(payload, dict):
+        return ["Invalid payload"]
     for field in ("supplier_name", "invoice_number"):
         value = payload.get(field)
         if not isinstance(value, str) or not value.strip() or len(value.strip()) > 200:

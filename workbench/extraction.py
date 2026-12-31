@@ -95,10 +95,32 @@ class InvoiceExtractor:
         if not matches:
             return self._field("missing")
         normalized = []
+        unresolved = []
         for value, page, snippet in matches:
+            if re.fullmatch(r"\d{1,3},\d{3}", value.strip()) and "." not in value:
+                unresolved.append({"value": value.strip(), "page": page, "snippet": snippet[:240]})
+                continue
             candidate = normalizer(value)
             if candidate:
                 normalized.append((candidate, page, snippet))
+        if unresolved and not normalized:
+            return self._field(
+                "ambiguous",
+                alternatives=unresolved,
+                snippet=matches[0][2],
+                page=matches[0][1],
+            )
+        if unresolved:
+            alternatives = unresolved + [
+                {"value": value, "page": page, "snippet": snippet[:240]}
+                for value, page, snippet in normalized
+            ]
+            return self._field(
+                "ambiguous",
+                alternatives=alternatives,
+                snippet=matches[0][2],
+                page=matches[0][1],
+            )
         if not normalized:
             return self._field("unparseable", snippet=matches[0][2], page=matches[0][1])
         distinct = list(dict.fromkeys(item[0] for item in normalized))
