@@ -22,3 +22,12 @@ History is append-only and oldest first. Add new entries at EOF. Do not rewrite,
 - Added approval-time correction-reason requirements and stale-revision HTTP 409 handling.
 - Added extractor/correction evidence and date/version/reason filters to error analysis paths.
 - Verification: 31 local tests passed after the fix pass; migration drift check reported no changes.
+
+## 2026-12-31 — Workflow integrity remediation
+
+- Added explicit extraction-job completion fields, fenced claim/publish/retry/fallback handling, exact lease expiry, and additive migration reconciliation.
+- Added strict grouped-decimal validation and evidence-preserving ambiguous money handling.
+- Added locked review revisions, immutable approval provenance fields, protected rejection/audit details, role-aware navigation, and deterministic approved export metadata.
+- Added migration serialization without concurrent web/worker migration startup.
+- Verification: 38 pytest tests passed locally at 4d710e44d079b47bcb986a9c3422cb9b293d4e3a plus subsequent repair commits; migration drift reported no changes; 24 fixtures generated; held-out required-field micro precision and recall passed at 1.0.
+- GitHub-hosted CI, browser Playwright journey, production restore rehearsal, live deployment and human release approval remain unresolved.

@@ -1,5 +1,5 @@
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, render, redirect
 from django.http import HttpResponse, Http404
 from django.db import transaction
 from django.views.decorators.http import require_POST
@@ -15,6 +15,19 @@ from workbench.models import ApplicationEvent, Correction
 from workbench.storage import create_document_from_upload
 from django.http import FileResponse
 from pathlib import Path
+
+
+def home(request):
+    if not request.user.is_authenticated:
+        return redirect("login")
+    role = role_for(request)
+    if role == "clerk":
+        return redirect("document_status")
+    if role == "reviewer":
+        return redirect("reviewer_queue")
+    if role == "analyst":
+        return redirect("error_analysis")
+    return redirect("document_status")
 
 
 @login_required
@@ -185,13 +198,23 @@ def error_analysis(request):
     start = request.GET.get("start")
     end = request.GET.get("end")
     extractor_version = request.GET.get("extractor_version")
+    from datetime import date
+    try:
+        if start:
+            date.fromisoformat(start)
+        if end:
+            date.fromisoformat(end)
+    except ValueError:
+        return HttpResponse("Invalid UTC approval date", status=400)
+    if start and end and end < start:
+        return HttpResponse("Approval end date precedes start date", status=400)
     if start:
         queryset = queryset.filter(approval__approved_at__date__gte=start)
     if end:
         queryset = queryset.filter(approval__approved_at__date__lte=end)
     if extractor_version:
-        corrections = Correction.objects.filter(document__candidate__extractor_version=extractor_version)
-        queryset = queryset.filter(candidate__extractor_version=extractor_version)
+        queryset = queryset.filter(approval__extractor_version=extractor_version)
+        corrections = Correction.objects.filter(document__in=queryset)
     else:
         corrections = Correction.objects.filter(document__in=queryset)
     corrections = corrections.filter(document__in=queryset)
