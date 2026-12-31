@@ -7,6 +7,7 @@ def reconcile_legacy_jobs(apps, schema_editor):
     ExtractionJob = apps.get_model("workbench", "ExtractionJob")
     CandidateSnapshot = apps.get_model("workbench", "CandidateSnapshot")
     Approval = apps.get_model("workbench", "Approval")
+    ApplicationEvent = apps.get_model("workbench", "ApplicationEvent")
 
     marked = 0
     needs_review = 0
@@ -19,11 +20,20 @@ def reconcile_legacy_jobs(apps, schema_editor):
         has_approval = Approval.objects.filter(document=document).exists()
 
         if document.state in ("approved", "rejected"):
+            if document.state == "approved" and not has_approval:
+                disputed += 1
+                continue
+            if document.state == "rejected" and has_approval:
+                disputed += 1
+                continue
+            if document.state == "rejected" and not ApplicationEvent.objects.filter(document=document, event_type="rejected").exists():
+                disputed += 1
+                continue
             job.completed_at = timezone.now()
             job.completed_outcome = document.state
             job.save(update_fields=["completed_at", "completed_outcome"])
             terminal += 1
-        elif document.state == "needs_review" and not (document.state == "processing" and has_candidate):
+        elif document.state == "needs_review" and not has_approval:
             job.completed_at = timezone.now()
             job.completed_outcome = "needs_review"
             job.save(update_fields=["completed_at", "completed_outcome"])

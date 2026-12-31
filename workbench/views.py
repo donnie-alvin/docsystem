@@ -224,9 +224,16 @@ def error_analysis(request):
         corrections = corrections.filter(field_name=field_name)
     if reason:
         corrections = corrections.filter(reason=reason)
+    if field_name:
+        denominator = base_count
+    else:
+        denominator = base_count * 8
+    numerator = corrections.values("document_id", "field_name").distinct().count()
+    if field_name:
+        numerator = corrections.values("document_id").distinct().count()
     return render(request, "workbench/error_analysis.html", {
-        "base_count": base_count,
-        "numerator": corrections.values("document_id", "field_name").distinct().count(),
+        "base_count": denominator,
+        "numerator": numerator,
         "field_name": field_name or "all",
         "reason": reason,
     })

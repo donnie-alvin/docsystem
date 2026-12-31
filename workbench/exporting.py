@@ -3,8 +3,8 @@ import json
 
 def serialize_approved_payload(document, approval):
     approved_at = approval.approved_at.isoformat(timespec="seconds").replace("+00:00", "Z")
-    extractor_version = approval.extractor_version or "unknown"
-    schema_version = approval.candidate_schema_version or "1.0"
+    extractor_version = approval.extractor_version
+    schema_version = approval.candidate_schema_version
     payload = {
         "schema_version": schema_version,
         "document_id": str(document.id),

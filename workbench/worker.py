@@ -63,6 +63,18 @@ def _empty_snapshot(extractor_version="rules-1.0.0", schema_version="1.0"):
 @transaction.atomic
 def claim_next_job(now=None):
     now = now or timezone.now()
+    eligible_document_ids = list(
+        ExtractionJob.objects.filter(
+            completed_at__isnull=True,
+            available_at__lte=now,
+            attempt_count__lt=MAX_ATTEMPTS,
+            lease_expires_at__isnull=True,
+        )
+        .order_by("available_at", "id")
+        .values_list("document_id", flat=True)
+    )
+    for document_id in eligible_document_ids:
+        Document.objects.select_for_update().filter(pk=document_id).first()
     job = (
         ExtractionJob.objects.select_for_update(skip_locked=True)
         .filter(
@@ -96,14 +108,22 @@ def claim_next_job(now=None):
 def reclaim_expired(now=None):
     now = now or timezone.now()
     reclaimed = 0
-    jobs = (
-        ExtractionJob.objects.select_for_update(skip_locked=True)
-        .filter(completed_at__isnull=True, lease_expires_at__isnull=False, lease_expires_at__lte=now)
+    jobs = list(
+        ExtractionJob.objects.filter(
+            completed_at__isnull=True,
+            lease_expires_at__isnull=False,
+            lease_expires_at__lte=now,
+        )
         .select_related("document")
         .order_by("available_at", "id")
     )
     for job in jobs:
-        document = job.document
+        document = Document.objects.select_for_update().filter(pk=job.document_id).first()
+        if document is None:
+            continue
+        job = ExtractionJob.objects.select_for_update().select_related("document").filter(pk=job.pk).first()
+        if job is None:
+            continue
         if document.state not in (DocumentState.QUEUE, DocumentState.PROCESSING):
             continue
         job.lease_expires_at = None
