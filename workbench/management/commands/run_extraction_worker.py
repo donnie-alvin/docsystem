@@ -12,6 +12,7 @@ from workbench.worker import (
     publish_candidate,
     reclaim_expired,
     retry_claim,
+    validate_worker_payload,
 )
 
 
@@ -37,11 +38,27 @@ class Command(BaseCommand):
                     check=True,
                 )
                 payload = json.loads(result.stdout)
-                snapshot = payload["snapshot"] or {
-                    "extractor_version": "rules-1.0.0",
-                    "schema_version": "1.0",
-                    "fields": {},
-                }
+                if not validate_worker_payload(payload):
+                    raise json.JSONDecodeError("invalid worker payload", result.stdout, 0)
+                snapshot = payload["snapshot"]
+                if payload["reason"] == "no_text":
+                    snapshot = {
+                        "extractor_version": payload.get("extractor_version", "rules-1.0.0"),
+                        "schema_version": "1.0",
+                        "fields": {
+                            name: {
+                                "status": "missing",
+                                "value": None,
+                                "page": None,
+                                "snippet": None,
+                                "alternatives": [],
+                            }
+                            for name in (
+                                "supplier_name", "invoice_number", "invoice_date", "due_date",
+                                "currency", "subtotal", "tax", "total",
+                            )
+                        },
+                    }
                 publish_candidate(claimed.document_id, claimed.fencing_token, snapshot, payload["reason"])
             except (subprocess.TimeoutExpired, json.JSONDecodeError, subprocess.CalledProcessError):
                 from django.utils import timezone

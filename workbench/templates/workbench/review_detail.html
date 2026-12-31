@@ -33,23 +33,17 @@
   {% endfor %}
   <form method="post" action="{% url 'save_review_draft' document.id %}">
     {% csrf_token %}
-    <input type="hidden" name="revision" value="{{ document.review_revision }}">
-    {% include "workbench/_review_fields.html" %}
+    {{ draft_form.as_p }}
     <button type="submit">Save draft</button>
   </form>
   <form method="post" action="{% url 'approve' document.id %}">
     {% csrf_token %}
-    <input type="hidden" name="revision" value="{{ document.review_revision }}">
-    {% include "workbench/_review_fields.html" %}
-    <label for="other_note">Reviewer-only other note</label>
-    <input id="other_note" name="other_note" value="{{ draft.other_note|default:'' }}">
+    {{ approval_form.as_p }}
     <button type="submit">Approve</button>
   </form>
   <form method="post" action="{% url 'reject' document.id %}">
     {% csrf_token %}
-    <input type="hidden" name="revision" value="{{ document.review_revision }}">
-    <label for="reject_reason">Rejection reason</label>
-    <textarea id="reject_reason" name="reason" maxlength="500"></textarea>
+    {{ reject_form.as_p }}
     <button type="submit">Reject</button>
   </form>
   {% elif document.state == "approved" %}

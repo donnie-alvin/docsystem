@@ -4,9 +4,10 @@ from django.http import HttpResponse, Http404
 from django.db import transaction
 from django.views.decorators.http import require_POST
 from django.core.paginator import Paginator
+from django.urls import reverse
 
 from workbench.auth import role_for
-from workbench.forms import UploadForm
+from workbench.forms import UploadForm, ReviewForm, RejectForm
 from workbench.intake import validate_upload
 from workbench.models import Document, DocumentState
 from workbench.review import approve_document, reject_document, save_draft
@@ -41,7 +42,12 @@ def document_status(request):
     if role == "clerk":
         documents = documents.defer("source_ref", "digest")
     page = Paginator(documents, 25).get_page(request.GET.get("page"))
-    return render(request, "workbench/status.html", {"documents": page.object_list, "page": page})
+    return render(request, "workbench/status.html", {
+        "documents": page.object_list,
+        "page": page,
+        "duplicate": request.GET.get("duplicate") == "1",
+        "receipt": request.GET.get("receipt"),
+    })
 
 
 @login_required
@@ -54,10 +60,8 @@ def upload(request):
         if isinstance(result, str):
             form.add_error("pdf", result)
         elif document:
-            return render(request, "workbench/status.html", {
-                "documents": [document],
-                "duplicate": result is False,
-            })
+            url = reverse("document_status")
+            return redirect(f"{url}?receipt={document.id}&duplicate={'1' if result is False else '0'}")
     return render(request, "workbench/upload.html", {"form": form})
 
 
@@ -79,10 +83,24 @@ def review_detail(request, document_id):
     document = get_object_or_404(Document, pk=document_id)
     candidate = getattr(document, "candidate", None)
     draft = getattr(document, "draft", None)
+    initial = {}
+    if draft:
+        initial.update(draft.fields)
+        initial["other_note"] = draft.other_note
+    elif candidate:
+        for name, field in candidate.fields.items():
+            initial[name] = field.get("value") if isinstance(field, dict) else None
+    initial["revision"] = document.review_revision
+    draft_form = ReviewForm(initial=initial)
+    approval_form = ReviewForm(initial=initial)
+    reject_form = RejectForm(initial={"revision": document.review_revision})
     return render(request, "workbench/review_detail.html", {
         "document": document,
         "candidate": candidate,
         "draft": draft,
+        "draft_form": draft_form,
+        "approval_form": approval_form,
+        "reject_form": reject_form,
     })
 
 
@@ -92,17 +110,23 @@ def save_review_draft(request, document_id):
     if role_for(request) not in {"reviewer", "admin"}:
         return HttpResponse("Forbidden", status=403)
     document = get_object_or_404(Document, pk=document_id)
-    fields = {name: request.POST.get(name) or None for name in (
+    form = ReviewForm(request.POST)
+    if not form.is_valid():
+        return render(request, "workbench/review_detail.html", {
+            "document": document,
+            "candidate": getattr(document, "candidate", None),
+            "draft": getattr(document, "draft", None),
+            "draft_form": form,
+            "approval_form": ReviewForm(initial=request.POST.dict()),
+            "reject_form": RejectForm(initial={"revision": document.review_revision}),
+            "errors": ["Correct the highlighted draft fields"],
+        }, status=400)
+    fields = {name: form.cleaned_data.get(name) or None for name in (
         "supplier_name", "invoice_number", "invoice_date", "due_date",
         "currency", "subtotal", "tax", "total",
     )}
-    reasons = {name: request.POST.get(f"{name}_reason") for name in fields if request.POST.get(f"{name}_reason")}
-    try:
-        revision = int(request.POST.get("revision", ""))
-    except (TypeError, ValueError):
-        return HttpResponse("Revision is required", status=400)
-    if revision < 0:
-        return HttpResponse("Revision is required", status=400)
+    reasons = {name: form.cleaned_data.get(f"{name}_reason") for name in fields if form.cleaned_data.get(f"{name}_reason")}
+    revision = form.cleaned_data["revision"]
     changed, status = save_draft(document, revision, fields, reasons, request.POST.get("other_note", ""), actor=request.user)
     if status == 409:
         return HttpResponse("Revision conflict; reload and reapply", status=409)
@@ -121,26 +145,32 @@ def approve(request, document_id):
     if role_for(request) not in {"reviewer", "admin"}:
         return HttpResponse("Forbidden", status=403)
     document = get_object_or_404(Document, pk=document_id)
-    try:
-        revision = int(request.POST.get("revision", ""))
-    except (TypeError, ValueError):
-        return HttpResponse("Revision is required", status=400)
-    if revision < 0:
-        return HttpResponse("Revision is required", status=400)
+    form = ReviewForm(request.POST)
+    if not form.is_valid():
+        return render(request, "workbench/review_detail.html", {
+            "document": document,
+            "candidate": getattr(document, "candidate", None),
+            "draft": getattr(document, "draft", None),
+            "draft_form": ReviewForm(initial=request.POST.dict()),
+            "approval_form": form,
+            "reject_form": RejectForm(initial={"revision": document.review_revision}),
+            "errors": ["Correct the highlighted approval fields"],
+        }, status=400)
+    revision = form.cleaned_data["revision"]
     if revision != document.review_revision:
         return HttpResponse("Revision conflict; reload and reapply", status=409)
-    payload = {name: request.POST.get(name) or None for name in (
+    payload = {name: form.cleaned_data.get(name) or None for name in (
         "supplier_name", "invoice_number", "invoice_date", "due_date",
         "currency", "subtotal", "tax", "total",
     )}
-    reasons = {name: request.POST.get(f"{name}_reason") for name in payload if request.POST.get(f"{name}_reason")}
+    reasons = {name: form.cleaned_data.get(f"{name}_reason") for name in payload if form.cleaned_data.get(f"{name}_reason")}
     approval, errors = approve_document(
         document,
         request.user,
         revision,
         payload,
         reasons,
-        request.POST.get("other_note", ""),
+        form.cleaned_data.get("other_note", ""),
     )
     if not approval:
         return render(request, "workbench/review_detail.html", {
@@ -158,13 +188,19 @@ def reject(request, document_id):
     if role_for(request) not in {"reviewer", "admin"}:
         return HttpResponse("Forbidden", status=403)
     document = get_object_or_404(Document, pk=document_id)
-    try:
-        revision = int(request.POST.get("revision", ""))
-    except (TypeError, ValueError):
-        return HttpResponse("Revision is required", status=400)
-    if revision < 0:
-        return HttpResponse("Revision is required", status=400)
-    changed, status = reject_document(document, request.user, revision, request.POST.get("reason", ""))
+    form = RejectForm(request.POST)
+    if not form.is_valid():
+        return render(request, "workbench/review_detail.html", {
+            "document": document,
+            "candidate": getattr(document, "candidate", None),
+            "draft": getattr(document, "draft", None),
+            "draft_form": ReviewForm(),
+            "approval_form": ReviewForm(),
+            "reject_form": form,
+            "errors": ["Correct the rejection fields"],
+        }, status=400)
+    revision = form.cleaned_data["revision"]
+    changed, status = reject_document(document, request.user, revision, form.cleaned_data["reason"])
     if status != 200:
         return HttpResponse("Reject conflict or invalid reason", status=status)
     return HttpResponse("Rejected", status=200)

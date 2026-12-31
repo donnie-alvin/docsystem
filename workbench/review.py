@@ -85,6 +85,17 @@ def approve_document(document, reviewer, submitted_revision, payload, reasons=No
 
     candidate_version = getattr(candidate, "extractor_version", None)
     candidate_schema = getattr(candidate, "schema_version", None)
+    export_payload = {
+        "schema_version": "1.0",
+        "document_id": str(locked.id),
+        "extractor_version": candidate_version,
+        "approval": {
+            "approved_at": timezone.now().isoformat(timespec="seconds").replace("+00:00", "Z"),
+            "reviewer_id": str(reviewer.id),
+            "review_revision": locked.review_revision,
+        },
+        "fields": frozen,
+    }
     approval = Approval.objects.create(
         document=locked,
         reviewer=reviewer,
@@ -92,6 +103,7 @@ def approve_document(document, reviewer, submitted_revision, payload, reasons=No
         payload=frozen,
         extractor_version=candidate_version,
         candidate_schema_version=candidate_schema,
+        export_payload=export_payload,
     )
     locked.review_revision += 1
     locked.state = DocumentState.APPROVED

@@ -6,7 +6,7 @@ on:
     branches: [main]
 
 jobs:
-  test:
+  postgres-regression:
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -41,5 +41,37 @@ jobs:
       - run: python manage.py migrate --noinput
       - run: pytest -q
       - run: python manage.py generate_fixtures
+      - run: python manage.py evaluate_extraction --split dev --output fixtures/dev-report.json
       - run: python manage.py evaluate_extraction --split heldout --output fixtures/heldout-report.json
       - run: python scripts/check_changelog_prefix.py origin/${{ github.base_ref || 'main' }}
+
+  browser:
+    runs-on: ubuntu-latest
+    needs: postgres-regression
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: docsystem
+          POSTGRES_USER: docsystem
+          POSTGRES_PASSWORD: docsystem
+        ports:
+          - 5432:5432
+    env:
+      POSTGRES_DB: docsystem
+      POSTGRES_USER: docsystem
+      POSTGRES_PASSWORD: docsystem
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: 5432
+      DJANGO_SECRET_KEY: ci-only
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: python -m playwright install --with-deps chromium
+      - run: python manage.py migrate --noinput
+      - run: pytest -q tests/test_browser.py

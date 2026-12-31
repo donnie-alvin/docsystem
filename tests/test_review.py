@@ -6,6 +6,7 @@ from django.http import Http404
 
 from workbench.models import CandidateSnapshot, Document, DocumentState, ReviewDraft
 from workbench.review import approve_document, save_draft
+from workbench.forms import ReviewForm, RejectForm
 
 
 def sample_fields():
@@ -74,3 +75,15 @@ def test_approval_requires_correction_reason_for_changed_field():
     approval, errors = approve_document(document, user, 0, payload)
     assert approval is None
     assert "supplier_name requires a correction reason" in errors
+
+
+def test_review_form_accepts_explicit_cleared_value_and_rejects_missing_revision():
+    form = ReviewForm(data={"revision": "0", "invoice_number": ""})
+    assert form.is_valid()
+    assert form.cleaned_data["invoice_number"] == ""
+    assert not ReviewForm(data={"invoice_number": "INV-1"}).is_valid()
+
+
+def test_reject_form_rejects_whitespace_and_excess_length():
+    assert not RejectForm(data={"revision": "0", "reason": "   "}).is_valid()
+    assert not RejectForm(data={"revision": "0", "reason": "x" * 501}).is_valid()

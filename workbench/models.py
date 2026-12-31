@@ -74,6 +74,8 @@ class Approval(models.Model):
     payload = models.JSONField()
     extractor_version = models.CharField(max_length=64, null=True, blank=True)
     candidate_schema_version = models.CharField(max_length=16, null=True, blank=True)
+    legacy_export_payload = models.JSONField(null=True, blank=True)
+    export_payload = models.JSONField(null=True, blank=True)
 
 
 class ApplicationEvent(models.Model):

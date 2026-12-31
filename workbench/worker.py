@@ -60,22 +60,33 @@ def _empty_snapshot(extractor_version="rules-1.0.0", schema_version="1.0"):
     }
 
 
+def validate_worker_payload(payload):
+    if not isinstance(payload, dict):
+        return False
+    if set(payload) - {"reason", "snapshot", "extractor_version"}:
+        return False
+    reason = payload.get("reason")
+    snapshot = payload.get("snapshot")
+    if reason == "no_text":
+        return snapshot is None
+    if reason not in (None, "extraction_failed"):
+        return False
+    if not isinstance(snapshot, dict):
+        return False
+    if not isinstance(snapshot.get("extractor_version"), str):
+        return False
+    if snapshot.get("schema_version") != "1.0":
+        return False
+    fields = snapshot.get("fields")
+    if not isinstance(fields, dict) or set(fields) != set(FIELD_NAMES):
+        return False
+    return all(isinstance(fields[name], dict) for name in FIELD_NAMES)
+
+
 @transaction.atomic
 def claim_next_job(now=None):
     now = now or timezone.now()
-    eligible_document_ids = list(
-        ExtractionJob.objects.filter(
-            completed_at__isnull=True,
-            available_at__lte=now,
-            attempt_count__lt=MAX_ATTEMPTS,
-            lease_expires_at__isnull=True,
-        )
-        .order_by("available_at", "id")
-        .values_list("document_id", flat=True)
-    )
-    for document_id in eligible_document_ids:
-        Document.objects.select_for_update().filter(pk=document_id).first()
-    job = (
+    jobs = list(
         ExtractionJob.objects.select_for_update(skip_locked=True)
         .filter(
             completed_at__isnull=True,
@@ -84,24 +95,34 @@ def claim_next_job(now=None):
             lease_expires_at__isnull=True,
         )
         .select_related("document")
-        .order_by("available_at", "id")
-        .first()
+        .order_by("available_at", "id")[:100]
     )
-    if job is None:
-        return None
-    document = job.document
-    if document.state not in (DocumentState.QUEUE, DocumentState.PROCESSING):
-        return None
-    if CandidateSnapshot.objects.filter(document=document).exists() and document.state != DocumentState.PROCESSING:
-        return None
+    for job in jobs:
+        document = Document.objects.select_for_update().filter(pk=job.document_id).first()
+        if document is None:
+            continue
+        job = ExtractionJob.objects.select_for_update().select_related("document").filter(pk=job.pk).first()
+        if job is None or job.completed_at is not None:
+            continue
+        if document.state not in (DocumentState.QUEUE, DocumentState.PROCESSING):
+            continue
+        has_candidate = CandidateSnapshot.objects.filter(document=document).exists()
+        has_approval = hasattr(document, "approval")
+        if document.state == DocumentState.QUEUE and (has_candidate or has_approval):
+            continue
+        if document.state == DocumentState.PROCESSING and (has_candidate or has_approval):
+            continue
+        if document.state == DocumentState.NEEDS_REVIEW:
+            continue
 
-    document.state = DocumentState.PROCESSING
-    document.save(update_fields=["state"])
-    job.attempt_count += 1
-    job.lease_expires_at = now + timedelta(seconds=LEASE_SECONDS)
-    job.fencing_token = uuid.uuid4()
-    job.save(update_fields=["attempt_count", "lease_expires_at", "fencing_token"])
-    return ClaimIdentity(job.id, document.id, job.fencing_token)
+        document.state = DocumentState.PROCESSING
+        document.save(update_fields=["state"])
+        job.attempt_count += 1
+        job.lease_expires_at = now + timedelta(seconds=LEASE_SECONDS)
+        job.fencing_token = uuid.uuid4()
+        job.save(update_fields=["attempt_count", "lease_expires_at", "fencing_token"])
+        return ClaimIdentity(job.id, document.id, job.fencing_token)
+    return None
 
 
 @transaction.atomic
@@ -122,9 +143,18 @@ def reclaim_expired(now=None):
         if document is None:
             continue
         job = ExtractionJob.objects.select_for_update().select_related("document").filter(pk=job.pk).first()
-        if job is None:
+        if job is None or job.completed_at is not None:
             continue
         if document.state not in (DocumentState.QUEUE, DocumentState.PROCESSING):
+            continue
+        if job.lease_expires_at is None or job.lease_expires_at > now:
+            continue
+        has_candidate = CandidateSnapshot.objects.filter(document=document).exists()
+        try:
+            has_approval = document.approval is not None
+        except Exception:
+            has_approval = False
+        if has_candidate or has_approval:
             continue
         job.lease_expires_at = None
         if job.attempt_count >= MAX_ATTEMPTS:

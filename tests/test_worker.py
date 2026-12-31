@@ -5,7 +5,7 @@ import pytest
 from django.contrib.auth.models import User
 from django.utils import timezone
 
-from workbench.models import Document, ExtractionJob
+from workbench.models import CandidateSnapshot, Document, ExtractionJob
 from workbench.models import DocumentState
 from workbench.worker import (
     claim_next_job,
@@ -202,3 +202,49 @@ def test_third_failed_claim_creates_once_only_fallback():
         "tax",
         "total",
     }
+
+
+@pytest.mark.django_db
+def test_disputed_oldest_job_does_not_block_next_healthy_job():
+    user = User.objects.create_user("queue-user")
+    disputed = Document.objects.create(
+        digest="3" * 64,
+        source_ref="private/disputed.pdf",
+        submitted_by=user,
+        state=DocumentState.QUEUE,
+    )
+    CandidateSnapshot.objects.create(
+        document=disputed,
+        extractor_version="rules-1.0.0",
+        schema_version="1.0",
+        fields={},
+    )
+    disputed_job = ExtractionJob.objects.create(
+        document=disputed,
+        available_at=timezone.now() - timedelta(seconds=10),
+    )
+    healthy = Document.objects.create(
+        digest="4" * 64,
+        source_ref="private/healthy.pdf",
+        submitted_by=user,
+        state=DocumentState.QUEUE,
+    )
+    healthy_job = ExtractionJob.objects.create(
+        document=healthy,
+        available_at=timezone.now() - timedelta(seconds=5),
+    )
+
+    claim = claim_next_job(timezone.now())
+
+    assert claim is not None
+    assert claim.document_id == healthy.id
+    assert claim.job_id == healthy_job.id
+    disputed_job.refresh_from_db()
+    assert disputed_job.completed_at is None
+
+
+def test_subprocess_payload_shape_rejects_wrong_or_partial_fields():
+    from workbench.worker import validate_worker_payload
+
+    assert validate_worker_payload({"reason": "no_text", "snapshot": None}) is True
+    assert validate_worker_payload({"reason": None, "snapshot": {"extractor_version": "rules", "schema_version": "1.0", "fields": {}}}) is False
