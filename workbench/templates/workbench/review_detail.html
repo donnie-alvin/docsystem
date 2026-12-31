@@ -1,9 +1,54 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Review document</title></head>
-<body><main><h1>Review document</h1>{% if candidate %}<section><h2>Candidate evidence</h2>{% for name, field in candidate.fields.items %}<p><strong>{{ name }}</strong>: {{ field.status }}{% if field.page %} — page {{ field.page }}{% endif %}{% if field.snippet %}<br>{{ field.snippet }}{% endif %}</p>{% endfor %}</section>{% endif %}{% if errors %}<div role="alert">{% for error in errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
-<form method="post" action="{% url 'save_review_draft' document.id %}">{% csrf_token %}<input type="hidden" name="revision" value="{{ document.review_revision }}">
-{% for name in "supplier_name invoice_number invoice_date due_date currency subtotal tax total".split %}<label>{{ name }} <input name="{{ name }}" value=""></label>{% endfor %}
-<button type="submit">Save draft</button></form>
-<form method="post" action="{% url 'approve' document.id %}">{% csrf_token %}<input type="hidden" name="revision" value="{{ document.review_revision }}">
-{% for name in "supplier_name invoice_number invoice_date due_date currency subtotal tax total".split %}<label>{{ name }} <input name="{{ name }}" value="{% if draft %}{{ draft.fields|default:'' }}{% endif %}"></label>{% endfor %}<label>Other note <input name="other_note"></label><button type="submit">Approve</button></form>
-<form method="post" action="{% url 'reject' document.id %}">{% csrf_token %}<input type="hidden" name="revision" value="{{ document.review_revision }}"><label>Reason <input name="reason"></label><button type="submit">Reject</button></form>
-</main></body></html>
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Review document</title></head>
+<body>
+<main>
+  <h1>Review document</h1>
+  {% if document.state == "approved" or document.state == "rejected" %}
+    <p role="status">This document is {{ document.state }} and read-only.</p>
+  {% endif %}
+  {% if candidate %}
+  <section>
+    <h2>Candidate evidence</h2>
+    {% for name, field in candidate.fields.items %}
+      <p><strong>{{ name }}</strong>: {{ field.status }}{% if field.page %} - page {{ field.page }}{% endif %}{% if field.snippet %}<br>{{ field.snippet }}{% endif %}</p>
+      {% if field.alternatives %}
+        <p>Competing evidence:
+        {% for alternative in field.alternatives %}
+          <span>{{ alternative.value|default:"" }}{% if alternative.page %} (page {{ alternative.page }}){% endif %}</span>{% if not forloop.last %}; {% endif %}
+        {% endfor %}
+        </p>
+      {% endif %}
+    {% endfor %}
+  </section>
+  {% endif %}
+  {% if document.state == "needs_review" %}
+  <p><a href="{% url 'protected_pdf' document.id %}">Download source PDF</a></p>
+  {% if errors %}
+  <div role="alert" aria-label="Form errors">
+    {% for error in errors %}<p>{{ error }}</p>{% endfor %}
+  </div>
+  {% endif %}
+  {% for name, label in fields %}
+  {% endfor %}
+  <form method="post" action="{% url 'save_review_draft' document.id %}">
+    {% csrf_token %}
+    {{ draft_form.as_p }}
+    <button type="submit">Save draft</button>
+  </form>
+  <form method="post" action="{% url 'approve' document.id %}">
+    {% csrf_token %}
+    {{ approval_form.as_p }}
+    <button type="submit">Approve</button>
+  </form>
+  <form method="post" action="{% url 'reject' document.id %}">
+    {% csrf_token %}
+    {{ reject_form.as_p }}
+    <button type="submit">Reject</button>
+  </form>
+  {% elif document.state == "approved" %}
+  <p><a href="{% url 'export' document.id %}">Download approved JSON</a></p>
+  {% endif %}
+</main>
+</body>
+</html>

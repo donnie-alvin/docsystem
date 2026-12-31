@@ -22,7 +22,11 @@ def main():
     text = "\n".join(page_text)
     snapshot = InvoiceExtractor().extract(text, page_text)
     reason = "no_text" if not text.strip() else None
-    print(json.dumps({"reason": reason, "snapshot": snapshot}))
+    print(json.dumps({
+        "reason": reason,
+        "snapshot": snapshot if reason is None else None,
+        "extractor_version": snapshot["extractor_version"],
+    }))
 
 
 if __name__ == "__main__":

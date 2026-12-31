@@ -9,6 +9,13 @@ def test_money_rejects_float_exponent_and_extra_precision():
         assert normalize_money(value) is None
 
 
+def test_money_grouping_is_strict_and_decimal_comma_abstains():
+    assert normalize_money("1,234.56") == "1234.56"
+    assert normalize_money("1234.56") == "1234.56"
+    for value in ["10,00", "1,2", "12,34.56", "1,234,56", "1,23,456.78", "+100.00", "-1.00", "1.234"]:
+        assert normalize_money(value) is None
+
+
 def test_date_abstains_for_ambiguous_slash_date():
     assert normalize_date("2026-12-18") == "2026-12-18"
     assert normalize_date("12/18/2026") is None
